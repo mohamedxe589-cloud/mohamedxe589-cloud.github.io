@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprak Changed</title>
+<meta name="description" content="حسّن غرفتك أو بيتك بصورة واحدة">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#2F5D50;--gold:#C9A24D;--bg:#F3F5F2;--ink:#1D2B2A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,sans-serif;font-size:17px;line-height:1.7}
+h1,h2{font-family:'Cairo',sans-serif;margin:0 0 10px;line-height:1.3}
+.wrap{max-width:720px;margin:0 auto;padding:20px}
+.logo{font-family:'Cairo',sans-serif;font-weight:700;font-size:24px;color:var(--g)}
+h1{font-size:clamp(28px,6vw,40px);color:#1F3A33;margin-top:24px}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-top:20px}
+.drop{display:block;border:2px dashed var(--g);border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;color:var(--g);font-weight:700}
+.drop input{display:none}
+img{max-width:100%;border-radius:12px;display:block}
+label.o{display:flex;align-items:center;gap:8px;padding:6px 0}
+select,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #ccd;margin-top:8px}
+button{background:var(--g);color:#fff;border:0;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+.msg{margin-top:12px;font-weight:500}
+.res{display:grid;gap:12px;margin-top:12px}
+a.dl{display:block;text-align:center;background:var(--gold);color:#1D2B2A;padding:12px;border-radius:10px;font-weight:700;text-decoration:none;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="logo">🏠 Sprak Changed</div>
+<h1>صوّر غرفتك، ونعطيك صورة محسّنة</h1>
+<p>ارفع صورة غرفة النوم أو أي غرفة في بيتك، واختر وش تبي نحسّن.</p>
+
+<div class="card">
+<label class="drop">📷 اضغط لاختيار صورة
+<input type="file" id="file" accept="image/*"></label>
+<img id="pre" alt="" style="display:none;margin-top:12px">
+
+<h2 style="margin-top:18px;font-size:20px">وش تبي نحسّن؟</h2>
+<label class="o"><input type="checkbox" value="furniture" checked> الأثاث</label>
+<label class="o"><input type="checkbox" value="lighting" checked> الإضاءة</label>
+<label class="o"><input type="checkbox" value="walls" checked> الجدران والألوان</label>
+
+<select id="style" aria-label="الستايل">
+<option value="modern">ستايل عصري</option>
+<option value="minimal">مينيمال هادئ</option>
+<option value="classic">كلاسيكي</option>
+<option value="warm">دافئ ومريح</option>
+</select>
+<button id="go" disabled>حسّن الغرفة</button>
+<div class="msg" id="msg"></div>
+</div>
+
+<div class="card" id="out" style="display:none">
+<h2 style="font-size:20px">النتيجة</h2>
+<div class="res"><img id="after" alt="الصورة بعد التحسين"><a class="dl" id="dl" download="room.png">تحميل الصورة</a></div>
+</div>
+</div>
+
+<script>
+var API_URL = "";
+
+var f = document.getElementById('file'), pre = document.getElementById('pre'),
+    go = document.getElementById('go'), msg = document.getElementById('msg');
+
+f.addEventListener('change', function(){
+  var file = f.files[0];
+  if(!file) return;
+  pre.src = URL.createObjectURL(file);
+  pre.style.display = 'block';
+  go.disabled = false;
+});
+
+go.addEventListener('click', function(){
+  if(!API_URL){ msg.textContent = 'الخدمة غير مربوطة بعد. نحتاج نضيف رابط السيرفر.'; return; }
+  var fd = new FormData();
+  fd.append('image', f.files[0]);
+  fd.append('style', document.getElementById('style').value);
+  var opts = [];
+  document.querySelectorAll('input[type=checkbox]:checked').forEach(function(c){ opts.push(c.value); });
+  fd.append('options', opts.join(','));
+  go.disabled = true; msg.textContent = 'جاري التحسين... قد ياخذ دقيقة ⏳';
+  fetch(API_URL, {method:'POST', body:fd})
+    .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+    .then(function(d){
+      document.getElementById('after').src = d.image;
+      document.getElementById('dl').href = d.image;
+      document.getElementById('out').style.display = 'block';
+      msg.textContent = '';
+    })
+    .catch(function(){ msg.textContent = 'صار خطأ، حاول مرة ثانية.'; })
+    .finally(function(){ go.disabled = false; });
+});
+</script>
+</body>
+</html>
